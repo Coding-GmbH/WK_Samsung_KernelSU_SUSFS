@@ -7,6 +7,12 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
+      kernel_branches:
+        description: "Samsung kernel branches (comma-separated, or 'all')"
+        required: true
+        type: string
+        default: SM-S928B-Oneui9
+
       release_type:
         description: "Choose Release Type"
         required: true
@@ -179,6 +185,7 @@ jobs:
     uses: ./.github/workflows/kernel-samsung.yml
     secrets: inherit
     with:
+      kernel_branches: ${{ inputs.kernel_branches }}
       susfs: ${{ inputs.susfs }}
       susfs_510_commit: ${{ needs.resolve-roots.outputs.susfs_510 }}
       susfs_515_commit: ${{ needs.resolve-roots.outputs.susfs_515 }}

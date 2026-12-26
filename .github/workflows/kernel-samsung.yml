@@ -7,6 +7,10 @@ permissions:
 on:
   workflow_call:
     inputs:
+      kernel_branches:
+        required: false
+        type: string
+        default: all
       susfs:
         required: true
         type: string
@@ -73,12 +77,12 @@ on:
         type: string
 
 jobs:
-  build-kernels-a12:
-    name: "Samsung-${{ matrix.branch }}"
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
+  select-kernels:
+    runs-on: ubuntu-latest
+    outputs:
+      include: ${{ steps.select.outputs.include }}
+    env:
+      KERNELS: |
           - branch: "SM-S938B-Oneui9"
             build_type: "Bazel"
           - branch: "SM-S938B-Oneui8.5"
@@ -249,7 +253,33 @@ jobs:
             build_type: "make"
           - branch: "SM-S928B-LOS24.0"
             build_type: "make"
-          
+    steps:
+      - name: Select Samsung kernel branches
+        id: select
+        shell: bash
+        env:
+          REQUESTED: ${{ inputs.kernel_branches }}
+        run: |
+          include=$(yq -o=json '.' <<< "$KERNELS" | jq -ce --arg requested "$REQUESTED" '
+            ($requested | split(",") | map(gsub("^\\s+|\\s+$"; ""))) as $branches
+            | ($branches - map(.branch)) as $unknown
+            | if $branches == ["all"] then .
+              elif $branches == [] or ($branches | index("")) != null then
+                error("Enter one or more kernel branches separated by commas, or all")
+              elif $unknown != [] then
+                error("Unknown Samsung kernel branches: \($unknown | tojson)")
+              else map(select(.branch | IN($branches[])))
+              end
+          ')
+          echo "include=$include" >> "$GITHUB_OUTPUT"
+
+  build-kernels-a12:
+    name: "Samsung-${{ matrix.branch }}"
+    needs: select-kernels
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.select-kernels.outputs.include) }}
 
     uses: ./.github/workflows/build.yml
     secrets: inherit
