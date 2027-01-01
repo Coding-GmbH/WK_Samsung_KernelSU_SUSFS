@@ -56,7 +56,7 @@ on:
         description: "NoMount"
         required: false
         type: boolean
-        default: true
+        default: false
 
       bbg:
         description: "BBG"
