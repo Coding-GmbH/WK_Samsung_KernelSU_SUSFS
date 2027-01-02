@@ -83,7 +83,8 @@ on:
 jobs:
   build-samsung-gki:
     name: "${{ inputs.branch }} [${{ inputs.root_flavor }}]"
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, kriz-build]
+ #   runs-on: ubuntu-latest
     strategy:
       fail-fast: false
 
